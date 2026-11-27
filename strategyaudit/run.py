@@ -146,6 +146,13 @@ def pipeline(md, n_strategies: int, universe_label: str, out_dir=None, use_llm=T
     verdict = jd.decide()
     ranked = verdict["ranked"]
     best_i = verdict["best_idx"]
+    if best_i not in ev["mc"]:   # the dashboard's Monte Carlo fan always shows the top-ranked strategy
+        from analytics.montecarlo import block_bootstrap
+        mc = block_bootstrap(ev["R"][best_i, layout["oos_start"]:layout["holdout_start"]], seed=int(best_i))
+        ev["mc"][best_i] = mc
+        for col, key in (("mc_prob_loss", "prob_loss"), ("mc_p5_return", "p5_return"),
+                         ("mc_median_return", "median_return"), ("mc_p95_max_dd", "p95_max_dd")):
+            ranked.at[best_i, col] = mc[key]
     # parameter heatmap around the best strategy
     heat = None
     g = generator.grid_variants(specs[best_i])
