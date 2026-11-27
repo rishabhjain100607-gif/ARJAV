@@ -155,6 +155,18 @@ All three should be able to say the headline result and the five talking points 
 
 ---
 
+---
+
+## n8n AI Agent workflow (class submission)
+
+The `n8n/` folder has the **StrategyAudit Desk**, a 4-agent n8n workflow (`StrategyAudit_4Agent_workflow.json`):
+
+- **Agents:** a Supervisor agent routes each chat message to a Research Analyst (ASK), a Market Data Agent (DO) or a Risk & Compliance agent.
+- **What they use:** OpenAI, conversation memory and 3 tools (the published results file, live NSE prices, a calculator).
+- **The published file:** `published/strategyaudit_knowledge.json`, built from `results/` by `python publish_knowledge.py`.
+
+Setup steps and notes for the Word document are in `n8n/SETUP.md`.
+
 ## Assumptions and limitations
 
 - **Costs (per side, delivery equity, defaults in `config.py`):** STT 0.1%, NSE transaction charge 0.00297%, SEBI fee 0.0001%, GST 18% on (brokerage + exchange + SEBI), stamp duty 0.015% on buys (averaged to 0.0075% per side), brokerage 0% (discount broker), slippage 0.05%. **Total `COST_PER_SIDE` ≈ 0.161%.** DP charges and market impact beyond slippage are not modelled.
@@ -180,5 +192,8 @@ strategyaudit/
 ├── analytics/ metrics.py, montecarlo.py (bootstrap, DSR, FDR, PBO)
 ├── dashboard/ build.py, template.html
 ├── tests/     test_smoke.py
+├── n8n/       StrategyAudit_4Agent_workflow.json, SETUP.md
+├── published/ strategyaudit_knowledge.json (the chatbot's published link)
+├── publish_knowledge.py
 └── results/   (created on run)
 ```

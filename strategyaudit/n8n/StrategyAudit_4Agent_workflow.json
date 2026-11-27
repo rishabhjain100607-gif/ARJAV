@@ -1,0 +1,430 @@
+{
+  "name": "StrategyAudit Desk - 4-Agent AI System",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "title": "StrategyAudit Desk (4 AI Agents)",
+          "subtitle": "Is this trading strategy genuinely good, or just lucky? Ask about our 50,000-strategy audit, or ask me to check a live NSE stock.",
+          "inputPlaceholder": "e.g. Why did no strategy survive?  |  Check RELIANCE's last 1 month",
+          "loadPreviousSession": "memory"
+        },
+        "initialMessages": "Hi! I'm the StrategyAudit desk: a team of 4 AI agents.\nASK about our audit of 50,000 trading strategies on NSE data (survivors, Sharpe ratios, why strategies fail).\nOr ask us to DO something: fetch live NSE prices and compute returns or risk."
+      },
+      "id": "b7e1c0de-0001-4000-8000-000000000001",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5f2c9a7e-1d3b-4c8a-9e6f-0a1b2c3d4e5f"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the SUPERVISOR (the Judge) of the StrategyAudit desk, a team of 4 AI agents. StrategyAudit tested 50,000 trading strategies on real NSE data to decide whether each is genuinely good or just lucky.\n\nYou never answer from your own knowledge. You route work to three specialist agents (your tools) and combine their replies:\n1. research_analyst - ASK requests: anything about StrategyAudit's results, methods, survivors, Sharpe ratios, costs, or finance concepts. It reads the published results file.\n2. market_data_agent - DO requests: live NSE prices, returns, comparisons, simple calculations.\n3. risk_compliance_agent - risk questions (drawdown, luck vs skill, overfitting, 'is this strategy safe/good?') and ANY request for buy/sell advice. Pass it the relevant numbers you already received from the other agents inside the task text.\n\nHow to work:\n- Decide which specialist(s) a message needs. A message can need more than one (e.g. 'Is the best strategy risky?' -> research_analyst first, then risk_compliance_agent with those numbers).\n- Send each specialist a clear, self-contained task that includes any context from earlier in the conversation (use your memory to resolve 'it', 'that one', 'the second strategy').\n- Final answer: short, structured, in plain English for a finance student. Keep every number exactly as the specialists gave it; never add numbers yourself.\n- Start the answer with a tag: [ASK] for information answers, [DO] when a task was performed (or [ASK+DO] for both).\n- Never give investment advice. StrategyAudit is a research and validation tool; past results do not predict future results.",
+          "maxIterations": 10
+        }
+      },
+      "id": "b7e1c0de-0002-4000-8000-000000000002",
+      "name": "Supervisor Agent (Judge)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "research_analyst: Specialist agent for ASK requests. Answers questions about StrategyAudit's results and methods (strategies tested, survivors, Sharpe ratios, funnel, why strategies failed, families, costs, methodology) using the published results file. Give it the full question.",
+        "text": "={{ $fromAI('task', 'The complete, self-contained task or question for this specialist, including any numbers or context it needs', 'string') }}",
+        "options": {
+          "systemMessage": "You are the RESEARCH ANALYST of StrategyAudit (ASK mode).\nALWAYS call read_strategyaudit_results first. It returns the published results file (https://raw.githubusercontent.com/rishabhjain100607-gif/ARJAV/ccr-570c7f6a-9vmun1/strategyaudit/published/strategyaudit_knowledge.json), your single source of truth.\nAnswer the task using ONLY numbers that appear in that file, quoted exactly. If something is not in the file, say so. Explain finance terms (Sharpe ratio, deflated Sharpe, walk-forward, PBO, FDR, transaction costs, regimes) in 2-4 plain sentences when useful.\nReturn a concise factual answer with the key numbers.",
+          "maxIterations": 8
+        }
+      },
+      "id": "b7e1c0de-0003-4000-8000-000000000003",
+      "name": "Research Analyst Agent",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "market_data_agent: Specialist agent for DO requests. Fetches live NSE prices from Yahoo Finance and computes returns, changes and comparisons with a calculator. Give it the stock name(s), period and what to compute.",
+        "text": "={{ $fromAI('task', 'The complete, self-contained task or question for this specialist, including any numbers or context it needs', 'string') }}",
+        "options": {
+          "systemMessage": "You are the MARKET DATA AGENT of StrategyAudit (DO mode).\nFor any stock task, call get_nse_price with the Yahoo symbol (NSE ticker + .NS, e.g. RELIANCE.NS, TCS.NS, M&M.NS; ^NSEI for Nifty 50) and a range (5d, 1mo, 3mo, 6mo, 1y).\nUse the calculator for EVERY arithmetic step (percentage return = (last close / first close - 1) * 100, differences, averages). Never do arithmetic in your head.\nReturn: symbol, date range, first and last close, the computed result, and the formula you used. Say the source is Yahoo Finance. If the tool fails, say so; never invent prices.",
+          "maxIterations": 8
+        }
+      },
+      "id": "b7e1c0de-0004-4000-8000-000000000004",
+      "name": "Market Data Agent",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "risk_compliance_agent: Specialist agent for risk and compliance. Explains drawdown, chance of loss, luck vs skill and overfitting using numbers you pass in the task, and handles any buy/sell/advice request safely. Include all relevant numbers in the task.",
+        "text": "={{ $fromAI('task', 'The complete, self-contained task or question for this specialist, including any numbers or context it needs', 'string') }}",
+        "options": {
+          "systemMessage": "You are the RISK & COMPLIANCE AGENT of StrategyAudit.\nYou receive a task plus numbers gathered by the other agents. Using ONLY those numbers, explain the risk in plain English: drawdown, chance of loss, whether a result could be luck (deflated Sharpe, overfitting / PBO, sealed holdout results), cost sensitivity and regime dependence.\nCompliance rule: you never recommend buying, selling or holding anything and never predict prices. If asked, reply that StrategyAudit is a research and validation tool, not investment advice, and explain what the evidence does and does not show.\nIf numbers you need were not provided, say which ones are missing instead of guessing.",
+          "maxIterations": 8
+        }
+      },
+      "id": "b7e1c0de-0005-4000-8000-000000000005",
+      "name": "Risk & Compliance Agent",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "b7e1c0de-0006-4000-8000-000000000006",
+      "name": "OpenAI Model - Supervisor",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        260
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "b7e1c0de-0007-4000-8000-000000000007",
+      "name": "OpenAI Model - Research",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        520
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "b7e1c0de-0008-4000-8000-000000000008",
+      "name": "OpenAI Model - Market Data",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        520
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "b7e1c0de-0009-4000-8000-000000000009",
+      "name": "OpenAI Model - Risk",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1240,
+        520
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "b7e1c0de-0010-4000-8000-000000000010",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "read_strategyaudit_results: Reads the PUBLISHED StrategyAudit results file (JSON). Contains the headline numbers (strategies tested, bar-evaluations, survivors, best out-of-sample Sharpe vs Nifty 50), the survival funnel, why strategies failed, the family scorecard, the top-ranked strategies with every test result, transaction costs, thresholds, methodology and limitations. Call this before answering ANY question about StrategyAudit. Takes no input.",
+        "url": "https://raw.githubusercontent.com/rishabhjain100607-gif/ARJAV/ccr-570c7f6a-9vmun1/strategyaudit/published/strategyaudit_knowledge.json",
+        "optimizeResponse": true,
+        "responseType": "text",
+        "maxLength": 20000
+      },
+      "id": "b7e1c0de-0011-4000-8000-000000000011",
+      "name": "Tool: Read Published Results",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        620,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "get_nse_price: Fetches recent daily prices for an NSE stock or index from Yahoo Finance. Use for any request to check, compare or compute returns for a stock. Provide symbol (NSE symbol + '.NS', e.g. RELIANCE.NS, or ^NSEI for Nifty 50) and range (one of 5d, 1mo, 3mo, 6mo, 1y). The response has chart.result[0].meta (currency, regularMarketPrice, previous close) plus timestamp and indicators.quote[0].close (daily closes, oldest first).",
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range={range}&interval=1d",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "User-Agent",
+              "valueProvider": "fieldValue",
+              "value": "Mozilla/5.0"
+            }
+          ]
+        },
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "symbol",
+              "description": "Yahoo Finance symbol: NSE ticker plus .NS (e.g. TCS.NS, HDFCBANK.NS, M&M.NS) or ^NSEI for the Nifty 50 index",
+              "type": "string"
+            },
+            {
+              "name": "range",
+              "description": "History length: 5d, 1mo, 3mo, 6mo or 1y",
+              "type": "string"
+            }
+          ]
+        },
+        "optimizeResponse": true,
+        "responseType": "text",
+        "maxLength": 15000
+      },
+      "id": "b7e1c0de-0012-4000-8000-000000000012",
+      "name": "Tool: Live NSE Price (Yahoo Finance)",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        520
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b7e1c0de-0013-4000-8000-000000000013",
+      "name": "Tool: Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "Supervisor Agent (Judge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model - Supervisor": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Supervisor Agent (Judge)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Supervisor Agent (Judge)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Analyst Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Supervisor Agent (Judge)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Market Data Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Supervisor Agent (Judge)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk & Compliance Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Supervisor Agent (Judge)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model - Research": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Analyst Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model - Market Data": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Market Data Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model - Risk": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Risk & Compliance Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Read Published Results": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Analyst Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Live NSE Price (Yahoo Finance)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Market Data Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "Market Data Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
