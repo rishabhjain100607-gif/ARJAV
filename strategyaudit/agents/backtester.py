@@ -15,6 +15,8 @@ gross - k x cost, so the Skeptic's cost stress test is an exact re-run.
 """
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from joblib import Parallel, delayed
 
@@ -211,5 +213,7 @@ def equal_weight_returns(md) -> np.ndarray:
     with np.errstate(divide="ignore", invalid="ignore"):
         r = c / prev - 1.0
     r = np.where(np.isfinite(r), np.clip(r, -0.6, 0.6), np.nan)
-    out = np.nanmean(np.where(np.isfinite(r), r, np.nan), axis=1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", category=RuntimeWarning)
+        out = np.nanmean(r, axis=1)
     return np.nan_to_num(out)

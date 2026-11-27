@@ -462,7 +462,7 @@ def build_dashboard(md, L, specs, ev, verdict, summary, heat, out_dir):
          "tone": "good" if k["survivors"] else "bad"},
         {"label": "SURVIVAL RATE", "value": round(k["survival_rate_pct"], 2), "dec": 2, "suffix": "%", "sub": "passed all 4 mandatory tests"},
         {"label": "BEST OOS SHARPE", "value": round(k["best_oos_sharpe"], 2), "dec": 2, "suffix": "",
-         "sub": f"{k['best_id']}{'' if k['best_is_survivor'] else ' (REJECTED)'} vs bench {k['benchmark_oos_sharpe']:.2f}"},
+         "sub": f"{k['best_oos_sharpe_id']}{'' if k['survivors'] else ' (REJECTED)'} vs bench {k['benchmark_oos_sharpe']:.2f}"},
         {"label": "BEST vs " + md.bench_name.upper() + " (CAGR)", "value": round(100 * (k["best_vs_benchmark_cagr_diff"] or 0), 2), "dec": 2,
          "suffix": " pp", "sub": f"OOS CAGR {_fmt(k['best_oos_cagr'], 'pct')} vs {_fmt(k['benchmark_oos_cagr'], 'pct')}",
          "tone": "good" if (k["best_vs_benchmark_cagr_diff"] or 0) > 0 else "bad"},

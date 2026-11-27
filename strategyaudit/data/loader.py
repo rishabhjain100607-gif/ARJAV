@@ -251,10 +251,11 @@ def _clean_panel(frames: dict, calendar: pd.DatetimeIndex, eval_start: int, log=
 
 
 # ============================================================== public API
-def load_real(universe: str, years: int, log=print) -> MarketData:
+def load_real(universe: str, years: int, log=print, as_of: date | None = None) -> MarketData:
     symbols = get_universe(universe)
     total_days = int(years * config.TRADING_DAYS + config.WARMUP_DAYS)
-    start = date.today() - timedelta(days=int(total_days * 365.25 / config.TRADING_DAYS) + 30)
+    end = as_of or date.today()
+    start = end - timedelta(days=int(total_days * 365.25 / config.TRADING_DAYS) + 30)
 
     bench_frames, bench_failed, _ = fetch_prices([config.BENCHMARK], start, log)
     if config.BENCHMARK in bench_failed:
@@ -266,6 +267,7 @@ def load_real(universe: str, years: int, log=print) -> MarketData:
         )
     bench = bench_frames[config.BENCHMARK]
     calendar = bench.index[bench["Close"].notna()]
+    calendar = calendar[calendar <= pd.Timestamp(end)]
     if len(calendar) > total_days:
         calendar = calendar[-total_days:]
     warmup = min(config.WARMUP_DAYS, max(0, len(calendar) - 3 * config.TRADING_DAYS))

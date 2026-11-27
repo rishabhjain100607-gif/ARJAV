@@ -152,9 +152,11 @@ class Judge:
                      f"{config.OOS_POSITIVE_WINDOWS_MIN:.0%} of test years).")
         c = ev["is_oos_corr"]
         strength = "barely predicts" if c < 0.3 else "only partly predicts" if c < 0.7 else "predicts"
+        a, b = ev["is_top_decile"]["is_sharpe_mean"], ev["is_top_decile"]["oos_sharpe_mean"]
         lines.append(f"In-sample Sharpe {strength} out-of-sample Sharpe: correlation {c:.2f}. "
-                     f"The top 10% by in-sample Sharpe averaged {ev['is_top_decile']['is_sharpe_mean']:.2f} in-sample "
-                     f"but {ev['is_top_decile']['oos_sharpe_mean']:.2f} out of sample.")
+                     f"The top 10% by in-sample Sharpe averaged {a:.2f} in-sample and {b:.2f} out of sample"
+                     + (" - the backtest flattered them." if b < a else
+                        " - out-of-sample markets were kinder than the in-sample years, so raw Sharpe alone proves little."))
         lines.append(f"The {N:,} strategies amount to about {ev['n_trials_effective']:,.0f} statistically independent bets; "
                      f"searching that many, pure luck is expected to produce a best Sharpe of about {ev['dsr_sr0_annual']:.2f}. "
                      f"{fc['deflated_sharpe']:,} strategies ({fc['deflated_sharpe'] / N:.0%}) could not clear the "
@@ -243,34 +245,47 @@ def resume_pointer(summary: dict) -> str:
     N = k["strategies_tested"]
     S = k["best_oos_sharpe"]
     B = k["benchmark_oos_sharpe"]
+    yrs = k["eval_years"]
+    src = "SIMULATED" if sim else "NSE"
+    bn = "Nifty 50" if not sim else summary.get("benchmark", "benchmark")
     lines = []
     if sim:
         lines.append("NOT FOR RESUME USE — simulated data. Run  python run.py  on real NSE data to get real numbers.")
         lines.append("")
     lines.append("RESUME POINTER (spec template, numbers computed by this run):")
+    if k["survivors"]:
+        tail = (f"{k['survival_rate_pct']:.2f}% survived out-of-sample, with best OOS Sharpe {S:.2f} vs. {bn} {B:.2f}.")
+    else:
+        tail = (f"0% survived out-of-sample: even the best (OOS Sharpe {S:.2f} vs. {bn} {B:.2f}) "
+                f"failed the luck-adjusted bar.")
     lines.append(
         f"Built StrategyAudit, a 4-agent AI system (generator, backtester, skeptic, judge) that autonomously generated "
-        f"and stress-tested {N:,} trading strategies over {_rows_text(vol)} of NSE data; using walk-forward validation, "
-        f"deflated-Sharpe correction and cost stress tests, {k['survival_rate_pct']:.2f}% survived out-of-sample, "
-        + (f"with best OOS Sharpe {S:.2f} vs. Nifty 50 {B:.2f}." if k["survivors"] else
-           f"(none survived; best candidate OOS Sharpe {S:.2f} vs. Nifty 50 {B:.2f}).")
+        f"and stress-tested {N:,} trading strategies over {_rows_text(vol)} of {src} data; using walk-forward validation, "
+        f"deflated-Sharpe correction and cost stress tests, " + tail
     )
     lines.append("")
     lines.append("RESUME POINTER (enhanced version, same run):")
-    pbo = k.get("pbo")
-    pbo_txt = f", measuring a {pbo * 100:.0f}% probability of backtest overfitting (CSCV)" if pbo is not None else ""
+    if k["survivors"]:
+        tail = (f"only {k['survivors']:,} ({k['survival_rate_pct']:.2f}%) survived walk-forward, deflated-Sharpe/FDR and "
+                f"2x-cost stress tests; best survivor OOS Sharpe {S:.2f} vs. {bn} {B:.2f}.")
+    else:
+        tail = (f"walk-forward, deflated-Sharpe/FDR and 2x-cost stress tests rejected all {N:,}: even the best "
+                f"(OOS Sharpe {S:.2f} vs. {bn} {B:.2f}) could not beat the luck bar, and "
+                f"{k['top10_holdout_negative']} of the top 10 lost money in a sealed holdout year.")
     lines.append(
         f"Built StrategyAudit, a 4-agent AI system (generator, backtester, skeptic, judge) that ran "
-        f"{k['bar_evaluations_crore']:,.0f} crore bar-evaluations across {N:,} strategies on {vol['tickers']} NSE stocks "
-        f"({k['eval_years']:.0f} yrs, Indian transaction costs); walk-forward, deflated-Sharpe/FDR and 2x-cost stress tests "
-        f"rejected {100 - k['survival_rate_pct']:.1f}% of them{pbo_txt}; "
-        + (f"best survivor OOS Sharpe {S:.2f} vs Nifty 50 {B:.2f}." if k["survivors"] else
-           f"no strategy survived (best candidate OOS Sharpe {S:.2f} vs Nifty 50 {B:.2f}).")
+        f"{k['bar_evaluations_crore']:,.0f} crore bar-evaluations across {N:,} trading strategies on {vol['tickers']} {src} "
+        f"stocks ({yrs:.0f} yrs, Indian transaction costs); " + tail
     )
     lines.append("")
     lines.append("INTERVIEW TALKING POINTS (this run's numbers):")
     for i, t in enumerate(summary["talking_points"], 1):
         lines.append(f"{i}. {t}")
+    lines.append("")
+    lines.append(f"Run: {summary['run_timestamp']}, data {summary['date_range']['eval_start']} to "
+                 f"{summary['date_range']['end']}, universe {summary['universe']}. Reproduce with: python run.py "
+                 f"--universe {summary['universe']} --years {yrs:.0f} --strategies {N} --as-of {summary['date_range']['end']}"
+                 if not sim else "Reproduce with: python run.py --demo")
     if sim:
         lines.append("")
         lines.append("NOT FOR RESUME USE — simulated data.")
@@ -287,9 +302,11 @@ def talking_points(summary: dict, ev: dict) -> list:
              "corrupts all future prices and proves past signals never change. The Backtester charges overnight "
              "gaps to the old position and intraday moves to the new one.")
     c = ev['is_oos_corr']
-    t.append(f"Overfitting: in-sample vs out-of-sample Sharpe correlation was {c:.2f}; the in-sample "
-             f"top decile fell from {ev['is_top_decile']['is_sharpe_mean']:.2f} to {ev['is_top_decile']['oos_sharpe_mean']:.2f} "
-             f"out of sample" + (f", and PBO across {pbo['n_splits']:,} CSCV splits was {pbo['pbo']:.0%}." if pbo else "."))
+    a, b = ev['is_top_decile']['is_sharpe_mean'], ev['is_top_decile']['oos_sharpe_mean']
+    t.append(f"Overfitting: in-sample vs out-of-sample Sharpe correlation was {c:.2f} (the top in-sample decile averaged "
+             f"{a:.2f} in-sample and {b:.2f} out-of-sample)"
+             + (f"; PBO across {pbo['n_splits']:,} CSCV splits was {pbo['pbo']:.0%}" if pbo else "")
+             + f"; in the sealed holdout year {k['top10_holdout_negative']} of the top 10 candidates had a negative Sharpe.")
     t.append(f"Multiple testing: {N:,} strategies were about {ev['n_trials_effective']:,.0f} independent bets (eigenvalue count), "
              f"so luck alone produces a best Sharpe near {ev['dsr_sr0_annual']:.2f}; "
              f"{fc['deflated_sharpe']:,} strategies ({fc['deflated_sharpe'] / max(N, 1):.0%}) failed the Deflated Sharpe "

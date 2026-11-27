@@ -182,7 +182,11 @@ def pipeline(md, n_strategies: int, universe_label: str, out_dir=None, use_llm=T
         "survival_rate_pct": 100.0 * verdict["n_survivors"] / max(N, 1),
         "best_is_survivor": bool(best["survivor"]),
         "best_id": best["id"], "best_description": best["description"],
-        "best_oos_sharpe": float(best["oos_sharpe"]),
+        # best OOS Sharpe = highest among survivors; if none survived, highest among all strategies
+        "best_oos_sharpe": float((surv if len(surv) else ranked)["oos_sharpe"].max()),
+        "best_oos_sharpe_id": str((surv if len(surv) else ranked).sort_values("oos_sharpe").iloc[-1]["id"]),
+        "top_ranked_oos_sharpe": float(best["oos_sharpe"]),
+        "top10_holdout_negative": int((ranked.head(10)["holdout_sharpe"] < 0).sum()),
         "benchmark_oos_sharpe": float(verdict["bench_oos"]["sharpe"]),
         "benchmark_oos_cagr": float(verdict["bench_oos"]["cagr"]),
         "equal_weight_oos_sharpe": float(verdict["ew_oos"]["sharpe"]),
@@ -257,6 +261,7 @@ def main(argv=None):
     ap.add_argument("--jobs", type=int, default=None, help="CPU cores to use (default: all)")
     ap.add_argument("--seed", type=int, default=config.SEED)
     ap.add_argument("--refresh", action="store_true", help="ignore the price cache and re-download")
+    ap.add_argument("--as-of", dest="as_of", help="use data up to this date only (YYYY-MM-DD) - makes a run reproducible")
     ap.add_argument("--sim-kind", choices=["regime", "noise", "trend"], default="regime", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
 
@@ -292,7 +297,15 @@ def main(argv=None):
                 except FileNotFoundError:
                     pass
             t0 = time.time()
-            md = loader.load_real(universe, years, log=say)
+            as_of = None
+            if args.as_of:
+                from datetime import date as _date
+                try:
+                    as_of = _date.fromisoformat(args.as_of)
+                except ValueError:
+                    say("\nSETTINGS PROBLEM: --as-of must look like 2026-11-27\n")
+                    return 4
+            md = loader.load_real(universe, years, log=say, as_of=as_of)
             label = universe
             rep = md.report
             say(f"   loaded {rep['used']} of {rep['requested']} tickers in {time.time() - t0:.0f}s "
@@ -330,8 +343,8 @@ def main(argv=None):
     say(f"  Rows of data             {k['rows_of_data']:>12,}  ({k['rows_crore']:.3f} crore)")
     say(f"  Bar-evaluations          {k['bar_evaluations']:>12,}  ({k['bar_evaluations_crore']:,.1f} crore)")
     say(f"  Survivors                {k['survivors']:>12,}  ({k['survival_rate_pct']:.2f}%)")
-    say(f"  Best OOS Sharpe          {k['best_oos_sharpe']:>12.2f}  ({k['best_id']}"
-        f"{'' if k['best_is_survivor'] else ', REJECTED'})")
+    say(f"  Best OOS Sharpe          {k['best_oos_sharpe']:>12.2f}  ({k['best_oos_sharpe_id']}"
+        f"{'' if k['survivors'] else ', REJECTED'})")
     say(f"  Benchmark OOS Sharpe     {k['benchmark_oos_sharpe']:>12.2f}")
     if k.get("pbo") is not None:
         say(f"  Prob. of backtest overfit{k['pbo'] * 100:>11.1f}%")
