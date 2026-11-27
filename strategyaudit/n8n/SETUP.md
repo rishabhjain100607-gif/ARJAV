@@ -12,6 +12,17 @@ Chat Trigger ──► SUPERVISOR AGENT (Judge) ◄── OpenAI model + Convers
                     └── Risk & Compliance Agent       (explains risk, blocks buy/sell advice)
 ```
 
+## Tested
+
+The workflow was run in **n8n 1.123.102**, using a local stand-in for the OpenAI API so every step could be checked without a key:
+
+- **ASK:** Supervisor → research_analyst → read the published GitHub file (real numbers) ✅
+- **DO:** Supervisor → market_data_agent → live Yahoo Finance prices for INFY.NS → calculator ✅
+- **Advice request:** Supervisor → risk_compliance_agent refused ✅
+- **Memory:** follow-up turns carried the earlier conversation ✅
+
+With your real OpenAI key, the only thing that changes is that GPT writes the wording of the replies.
+
 ## How it meets each requirement
 
 | Requirement | Where it is in the workflow |
@@ -40,7 +51,7 @@ Chat Trigger ──► SUPERVISOR AGENT (Judge) ◄── OpenAI model + Convers
 6. In n8n's **Executions** tab you can open each run and see which agent and tool was called. Take screenshots for your Word document.
 7. **Export:** use the **⋯ menu → Download** to get the JSON you submit. It includes your credential's *name*, never the key itself.
 
-> The published link points to the `ccr-570c7f6a-9vmun1` branch on GitHub. Keep that branch, or merge it into `main` and change the link in the "Tool: Read Published Results" node to `.../ARJAV/main/...`. Open the link in a browser once to check that it loads.
+> The published link points to the `ccr-570c7f6a-9vmun1` branch on GitHub. Keep that branch, or merge it into `main` and change the link in the "read_strategyaudit_results" node to `.../ARJAV/main/...`. Open the link in a browser once to check that it loads.
 
 ## Notes for your 300-word Word document
 

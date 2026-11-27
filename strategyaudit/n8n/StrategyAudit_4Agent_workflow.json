@@ -48,7 +48,7 @@
         }
       },
       "id": "b7e1c0de-0003-4000-8000-000000000003",
-      "name": "Research Analyst Agent",
+      "name": "research_analyst",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
       "position": [
@@ -66,7 +66,7 @@
         }
       },
       "id": "b7e1c0de-0004-4000-8000-000000000004",
-      "name": "Market Data Agent",
+      "name": "market_data_agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
       "position": [
@@ -84,7 +84,7 @@
         }
       },
       "id": "b7e1c0de-0005-4000-8000-000000000005",
-      "name": "Risk & Compliance Agent",
+      "name": "risk_compliance_agent",
       "type": "@n8n/n8n-nodes-langchain.agentTool",
       "typeVersion": 2.2,
       "position": [
@@ -222,7 +222,7 @@
         "maxLength": 20000
       },
       "id": "b7e1c0de-0011-4000-8000-000000000011",
-      "name": "Tool: Read Published Results",
+      "name": "read_strategyaudit_results",
       "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
       "position": [
@@ -264,7 +264,7 @@
         "maxLength": 15000
       },
       "id": "b7e1c0de-0012-4000-8000-000000000012",
-      "name": "Tool: Live NSE Price (Yahoo Finance)",
+      "name": "get_nse_price",
       "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
       "position": [
@@ -275,7 +275,7 @@
     {
       "parameters": {},
       "id": "b7e1c0de-0013-4000-8000-000000000013",
-      "name": "Tool: Calculator",
+      "name": "calculator",
       "type": "@n8n/n8n-nodes-langchain.toolCalculator",
       "typeVersion": 1,
       "position": [
@@ -318,7 +318,7 @@
         ]
       ]
     },
-    "Research Analyst Agent": {
+    "research_analyst": {
       "ai_tool": [
         [
           {
@@ -329,7 +329,7 @@
         ]
       ]
     },
-    "Market Data Agent": {
+    "market_data_agent": {
       "ai_tool": [
         [
           {
@@ -340,7 +340,7 @@
         ]
       ]
     },
-    "Risk & Compliance Agent": {
+    "risk_compliance_agent": {
       "ai_tool": [
         [
           {
@@ -355,7 +355,7 @@
       "ai_languageModel": [
         [
           {
-            "node": "Research Analyst Agent",
+            "node": "research_analyst",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -366,7 +366,7 @@
       "ai_languageModel": [
         [
           {
-            "node": "Market Data Agent",
+            "node": "market_data_agent",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -377,40 +377,40 @@
       "ai_languageModel": [
         [
           {
-            "node": "Risk & Compliance Agent",
+            "node": "risk_compliance_agent",
             "type": "ai_languageModel",
             "index": 0
           }
         ]
       ]
     },
-    "Tool: Read Published Results": {
+    "read_strategyaudit_results": {
       "ai_tool": [
         [
           {
-            "node": "Research Analyst Agent",
+            "node": "research_analyst",
             "type": "ai_tool",
             "index": 0
           }
         ]
       ]
     },
-    "Tool: Live NSE Price (Yahoo Finance)": {
+    "get_nse_price": {
       "ai_tool": [
         [
           {
-            "node": "Market Data Agent",
+            "node": "market_data_agent",
             "type": "ai_tool",
             "index": 0
           }
         ]
       ]
     },
-    "Tool: Calculator": {
+    "calculator": {
       "ai_tool": [
         [
           {
-            "node": "Market Data Agent",
+            "node": "market_data_agent",
             "type": "ai_tool",
             "index": 0
           }
