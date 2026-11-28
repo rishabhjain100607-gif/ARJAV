@@ -19,9 +19,28 @@ The workflow was run in **n8n 1.123.102**, using a local stand-in for the OpenAI
 - **ASK:** Supervisor → research_analyst → read the published GitHub file (real numbers) ✅
 - **DO:** Supervisor → market_data_agent → live Yahoo Finance prices for INFY.NS → calculator ✅
 - **Advice request:** Supervisor → risk_compliance_agent refused ✅
+- **Secret code** ("ELI5 …"): Supervisor → research_analyst → published file ✅
+- Each agent received its framework system prompt (COSTAR, R-I-S-E, T-A-G, C-A-R-E) ✅
 - **Memory:** follow-up turns carried the earlier conversation ✅
 
 With your real OpenAI key, the only thing that changes is that GPT writes the wording of the replies.
+
+## Prompt engineering (frameworks from class)
+
+Each agent's system message is written in a named framework from the course notes. You can open any agent node in n8n to show it.
+
+| Agent | Framework(s) | What it does in this agent | Temperature |
+|---|---|---|---|
+| Supervisor (Judge) | **COSTAR**, **Least-to-Most**, **Self-Critique** | Sets the Context, Objective, Style, Tone, Audience and Response format of every reply; breaks a question into sub-tasks for the specialists; checks accuracy, clarity and compliance before sending | 0.3 |
+| Research Analyst | **R-I-S-E**, **Feynman** | Role, Input (the published file), fixed Steps, Expectation; explains concepts simply first, then precisely | 0.1 |
+| Market Data Agent | **T-A-G** | Task → Actions (fetch, calculate with the calculator) → Goal (exact, reproducible numbers) | 0.0 |
+| Risk & Compliance | **C-A-R-E**, **SCQA**, **Self-Critique** | Context, Action, Result, Example; answers as Situation-Complication-Question-Answer; removes any advice | 0.2 |
+
+**Temperature Control:** low for factual agents (market data 0.0), slightly higher for the supervisor, which writes the final wording.
+
+**Secret codes (prompt shortcuts) built into the chatbot.** Users can type these and the supervisor answers in that mode:
+ELI5 · ELI Expert · TL;DR · Feynman · Socratic · Jargonize · Humanize
+(e.g. *"ELI5 what is a deflated Sharpe ratio?"*, *"TL;DR why did no strategy survive?"*, *"Feynman: explain walk-forward validation"*)
 
 ## How it meets each requirement
 
@@ -48,6 +67,7 @@ With your real OpenAI key, the only thing that changes is that GPT writes the wo
    - *"Check INFY over the last 1 month and compute its % return"* → **[DO]** (Market Data Agent + Calculator)
    - *"Was the best strategy just luck? How risky is it?"* → **[ASK+DO]** (Research Analyst, then Risk & Compliance)
    - *"Should I buy RELIANCE?"* → Risk & Compliance refuses to give advice
+   - *"ELI5 what is a deflated Sharpe ratio?"* and *"TL;DR why did no strategy survive?"* → secret codes
 6. In n8n's **Executions** tab you can open each run and see which agent and tool was called. Take screenshots for your Word document.
 7. **Export:** use the **⋯ menu → Download** to get the JSON you submit. It includes your credential's *name*, never the key itself.
 
@@ -66,6 +86,7 @@ The brief says AI-generated explanations may not be approved, so **write it your
 7. **Ask vs Do:** ASK answers from the published source of truth; DO performs a task with tools. Use one example of each from your testing.
 8. **Published link + API key:** one published file means the bot can't invent numbers. The key is stored as a credential, not inside the workflow.
 9. **Safety:** the Risk & Compliance agent never gives buy/sell advice.
+9b. **Prompt engineering:** which framework each agent uses (COSTAR, R-I-S-E, T-A-G, C-A-R-E) and why it suits that job; temperature control; the secret codes, with one example you tried.
 10. **Limitations / next steps:** Yahoo data may be delayed; it costs more API calls than a single agent; you could add an email-report tool.
 
 Tip: each of you should test the bot and add your own screenshots from the Executions tab. They show the agents at work and make the document clearly yours.
