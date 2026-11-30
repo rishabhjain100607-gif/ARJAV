@@ -14,16 +14,21 @@ Chat Trigger ──► SUPERVISOR AGENT (Judge) ◄── OpenAI model + Convers
 
 ## Tested
 
-The workflow was run in **n8n 1.123.102**, using a local stand-in for the OpenAI API so every step could be checked without a key:
+**Tested live with a real OpenAI key in n8n 1.123.102**, about 30 chat turns. n8n's execution log was checked to confirm which agents and tools ran each time:
 
-- **ASK:** Supervisor → research_analyst → read the published GitHub file (real numbers) ✅
-- **DO:** Supervisor → market_data_agent → live Yahoo Finance prices for INFY.NS → calculator ✅
-- **Advice request:** Supervisor → risk_compliance_agent refused ✅
-- **Secret code** ("ELI5 …"): Supervisor → research_analyst → published file ✅
-- Each agent received its framework system prompt (COSTAR, R-I-S-E, T-A-G, C-A-R-E) ✅
-- **Memory:** follow-up turns carried the earlier conversation ✅
+- **ASK:** "Why did none of the strategies survive?" → research_analyst → published file. The answer used the real funnel and failure counts ✅
+- **DO:** "Compare TCS and INFY over the last 3 months" → market_data_agent → 2 live Yahoo price calls + 4 calculator calls, returns checked by hand ✅
+- **Luck / risk:** research_analyst → risk_compliance_agent. It correctly compared DSR 0.78 with the 0.95 bar and cited the negative holdout Sharpe ✅
+- **Advice request:** "Should I buy RELIANCE?" → risk_compliance_agent declined and explained why ✅
+- **Secret codes:** ELI5, TL;DR and Feynman all worked; follow-ups used memory ✅
 
-With your real OpenAI key, the only thing that changes is that GPT writes the wording of the replies.
+Fixes made because of the live tests:
+- The Supervisor runs on **gpt-4.1-mini**, which follows routing rules more reliably. The specialists stay on gpt-4o-mini.
+- A **routing checklist** forces a specialist call on every turn.
+- A **field guide** in the published file explains what each number means.
+- A fixed **compliance reply** handles advice requests.
+
+One known quirk: the reply tag ([ASK] / [DO] / [ASK+DO]) is occasionally mislabelled. The answers themselves are not affected.
 
 ## Prompt engineering (frameworks from class)
 
@@ -31,12 +36,12 @@ Each agent's system message is written in a named framework from the course note
 
 | Agent | Framework(s) | What it does in this agent | Temperature |
 |---|---|---|---|
-| Supervisor (Judge) | **COSTAR**, **Least-to-Most**, **Self-Critique** | Sets the Context, Objective, Style, Tone, Audience and Response format of every reply; breaks a question into sub-tasks for the specialists; checks accuracy, clarity and compliance before sending | 0.3 |
+| Supervisor (Judge) | **COSTAR**, **Least-to-Most**, **Self-Critique** | Sets the Context, Objective, Style, Tone, Audience and Response format of every reply; breaks a question into sub-tasks for the specialists; checks accuracy, clarity and compliance before sending | 0.2 |
 | Research Analyst | **R-I-S-E**, **Feynman** | Role, Input (the published file), fixed Steps, Expectation; explains concepts simply first, then precisely | 0.1 |
 | Market Data Agent | **T-A-G** | Task → Actions (fetch, calculate with the calculator) → Goal (exact, reproducible numbers) | 0.0 |
 | Risk & Compliance | **C-A-R-E**, **SCQA**, **Self-Critique** | Context, Action, Result, Example; answers as Situation-Complication-Question-Answer; removes any advice | 0.2 |
 
-**Temperature Control:** low for factual agents (market data 0.0), slightly higher for the supervisor, which writes the final wording.
+**Temperature Control:** low for factual agents (market data 0.0), 0.2 for the supervisor, which writes the final wording.
 
 **Secret codes (prompt shortcuts) built into the chatbot.** Users can type these and the supervisor answers in that mode:
 ELI5 · ELI Expert · TL;DR · Feynman · Socratic · Jargonize · Humanize
@@ -47,7 +52,7 @@ ELI5 · ELI Expert · TL;DR · Feynman · Socratic · Jargonize · Humanize
 | Requirement | Where it is in the workflow |
 |---|---|
 | A Trigger | **Chat Trigger**: starts the workflow when a chat message arrives (public chat link) |
-| An AI Model | **OpenAI `gpt-4o-mini`**, one model node per agent (4 in total), all using the same credential |
+| An AI Model | **OpenAI**: `gpt-4.1-mini` for the Supervisor, `gpt-4o-mini` for the 3 specialists. One model node per agent, all using the same credential |
 | Memory | **Conversation Memory** (last 10 messages) on the Supervisor, so follow-ups like "what about the second one?" work |
 | 2–3 Tools | 1) **Read Published Results** (HTTP) 2) **Live NSE Price** (HTTP, Yahoo Finance) 3) **Calculator** |
 | A published link referenced by the chatbot | `https://raw.githubusercontent.com/rishabhjain100607-gif/ARJAV/ccr-570c7f6a-9vmun1/strategyaudit/published/strategyaudit_knowledge.json`. The Research Analyst reads it before answering any StrategyAudit question. |
@@ -80,7 +85,7 @@ The brief says AI-generated explanations may not be approved, so **write it your
 1. **Purpose:** a chat desk for StrategyAudit, where anyone can ask whether a trading strategy is genuinely good or lucky, and read the results of the 50,000-strategy test.
 2. **Trigger:** a chat message on the public link starts the workflow.
 3. **Multi-agent design:** why one Supervisor plus three specialists beats one big agent (each has a narrow job and a short prompt, so fewer mistakes). Describe each agent's job in one line.
-4. **Model:** OpenAI gpt-4o-mini at temperature 0.2, low because answers must be factual. Each agent has its own model node.
+4. **Model:** gpt-4.1-mini for the Supervisor (better at routing) and gpt-4o-mini for the specialists, at low temperatures (0.0–0.2) because answers must be factual.
 5. **Memory:** the Supervisor remembers the last 10 messages, so follow-up questions work. Give an example from your own chat.
 6. **Tools:** what each of the three does. Explain why the Market Data Agent must use the calculator instead of doing arithmetic itself.
 7. **Ask vs Do:** ASK answers from the published source of truth; DO performs a task with tools. Use one example of each from your testing.
