@@ -81,6 +81,16 @@ def main():
             "families": ["trend (MA crossover)", "mean reversion (RSI)", "breakout (Donchian)", "cross-sectional momentum",
                          "volatility squeeze", "MACD", "volume breakout", "AND/OR combos"],
         },
+        "field_guide": {
+            "scope": "StrategyAudit tests PORTFOLIO strategies that trade across all the stocks in the universe. It does not test or rate individual stocks, so never say a single stock passed or failed StrategyAudit.",
+            "sharpe": "Sharpe ratios (oos_sharpe, is_sharpe, sharpe_1x/2x/3x, holdout_sharpe, regime_*) are annualised and measured above the risk-free rate. Higher is better.",
+            "dsr": "dsr is the Deflated Sharpe Ratio PROBABILITY (0 to 1) that a strategy's Sharpe is genuinely above what luck would produce. It must be >= 0.95 to pass. It is NOT a Sharpe ratio and must not be compared with luck_bar_expected_max_sharpe.",
+            "luck_bar_expected_max_sharpe": "A Sharpe LEVEL: the best Sharpe that pure luck is expected to produce when searching this many independent bets. Compare it with oos_sharpe, not with dsr.",
+            "probability_of_backtest_overfitting": "Share of 12,870 data splits where the in-sample winner ranked below the median out of sample (0 = no overfitting, 0.5 = coin flip).",
+            "mc_prob_loss": "Monte Carlo probability (0 to 1) of losing money over one year, from 10,000 bootstrap paths. Blank (null) means it was not computed for that strategy.",
+            "holdout_sharpe": "Sharpe in the final sealed year that no agent used for selection.",
+            "failed_tests": "Which mandatory tests the strategy failed: oos_sharpe, deflated_sharpe, cost_stress, min_activity.",
+        },
         "limitations": ["Universe = current index members (survivorship bias)", "Nifty 50 (^NSEI) is a price index without dividends",
                         "Daily data only; no intraday, circuit limits or liquidity model", "Research tool, not investment advice"],
     }
